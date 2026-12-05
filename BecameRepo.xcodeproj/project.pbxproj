@@ -1,0 +1,394 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B00000010000000000000001 /* BecameRepoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000010000000000000001 /* BecameRepoApp.swift */; };
+		B00000020000000000000002 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000020000000000000002 /* AppState.swift */; };
+		B00000030000000000000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000030000000000000003 /* ContentView.swift */; };
+		B00000040000000000000004 /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000040000000000000004 /* Tokens.swift */; };
+		B00000050000000000000005 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000050000000000000005 /* Components.swift */; };
+		B00000060000000000000006 /* SyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000060000000000000006 /* SyntaxHighlighter.swift */; };
+		B00000070000000000000007 /* RepositoryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000070000000000000007 /* RepositoryModels.swift */; };
+		B00000080000000000000008 /* AgentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000080000000000000008 /* AgentModels.swift */; };
+		B00000090000000000000009 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000090000000000000009 /* KeychainStore.swift */; };
+		B00000100000000000000010 /* BitbucketService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000100000000000000010 /* BitbucketService.swift */; };
+		B00000110000000000000011 /* DemoBitbucketService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000110000000000000011 /* DemoBitbucketService.swift */; };
+		B00000120000000000000012 /* GeminiAgentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000120000000000000012 /* GeminiAgentService.swift */; };
+		B00000130000000000000013 /* RepositoriesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000130000000000000013 /* RepositoriesView.swift */; };
+		B00000140000000000000014 /* AddConnectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000140000000000000014 /* AddConnectionSheet.swift */; };
+		B00000150000000000000015 /* ExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000150000000000000015 /* ExplorerView.swift */; };
+		B00000160000000000000016 /* BranchAndCommitsSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000160000000000000016 /* BranchAndCommitsSheets.swift */; };
+		B00000170000000000000017 /* CodeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000170000000000000017 /* CodeReaderView.swift */; };
+		B00000180000000000000018 /* AgentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000180000000000000018 /* AgentView.swift */; };
+		B00000190000000000000019 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000190000000000000019 /* SettingsView.swift */; };
+		B00000200000000000000020 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00000200000000000000020 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F00000000000000000000000 /* BecameRepo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BecameRepo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000010000000000000001 /* BecameRepoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BecameRepoApp.swift; sourceTree = "<group>"; };
+		F00000020000000000000002 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		F00000030000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		F00000040000000000000004 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
+		F00000050000000000000005 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		F00000060000000000000006 /* SyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxHighlighter.swift; sourceTree = "<group>"; };
+		F00000070000000000000007 /* RepositoryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepositoryModels.swift; sourceTree = "<group>"; };
+		F00000080000000000000008 /* AgentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentModels.swift; sourceTree = "<group>"; };
+		F00000090000000000000009 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		F00000100000000000000010 /* BitbucketService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitbucketService.swift; sourceTree = "<group>"; };
+		F00000110000000000000011 /* DemoBitbucketService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoBitbucketService.swift; sourceTree = "<group>"; };
+		F00000120000000000000012 /* GeminiAgentService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiAgentService.swift; sourceTree = "<group>"; };
+		F00000130000000000000013 /* RepositoriesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepositoriesView.swift; sourceTree = "<group>"; };
+		F00000140000000000000014 /* AddConnectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddConnectionSheet.swift; sourceTree = "<group>"; };
+		F00000150000000000000015 /* ExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerView.swift; sourceTree = "<group>"; };
+		F00000160000000000000016 /* BranchAndCommitsSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BranchAndCommitsSheets.swift; sourceTree = "<group>"; };
+		F00000170000000000000017 /* CodeReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReaderView.swift; sourceTree = "<group>"; };
+		F00000180000000000000018 /* AgentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentView.swift; sourceTree = "<group>"; };
+		F00000190000000000000019 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F00000200000000000000020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F00000210000000000000021 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D00000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				G00000010000000000000001 /* BecameRepo */,
+				G00000990000000000000099 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G00000010000000000000001 /* BecameRepo */ = {
+			isa = PBXGroup;
+			children = (
+				G00000020000000000000002 /* App */,
+				G00000030000000000000003 /* DesignSystem */,
+				G00000040000000000000004 /* Models */,
+				G00000050000000000000005 /* Services */,
+				G00000060000000000000006 /* Features */,
+				G00000120000000000000012 /* Resources */,
+			);
+			path = BecameRepo;
+			sourceTree = "<group>";
+		};
+		G00000020000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F00000010000000000000001 /* BecameRepoApp.swift */,
+				F00000020000000000000002 /* AppState.swift */,
+				F00000030000000000000003 /* ContentView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		G00000030000000000000003 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				F00000040000000000000004 /* Tokens.swift */,
+				F00000050000000000000005 /* Components.swift */,
+				F00000060000000000000006 /* SyntaxHighlighter.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		G00000040000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F00000070000000000000007 /* RepositoryModels.swift */,
+				F00000080000000000000008 /* AgentModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		G00000050000000000000005 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F00000090000000000000009 /* KeychainStore.swift */,
+				F00000100000000000000010 /* BitbucketService.swift */,
+				F00000110000000000000011 /* DemoBitbucketService.swift */,
+				F00000120000000000000012 /* GeminiAgentService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		G00000060000000000000006 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				G00000070000000000000007 /* Repositories */,
+				G00000080000000000000008 /* Explorer */,
+				G00000090000000000000009 /* Reader */,
+				G00000100000000000000010 /* Agent */,
+				G00000110000000000000011 /* Settings */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		G00000070000000000000007 /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
+				F00000130000000000000013 /* RepositoriesView.swift */,
+				F00000140000000000000014 /* AddConnectionSheet.swift */,
+			);
+			path = Repositories;
+			sourceTree = "<group>";
+		};
+		G00000080000000000000008 /* Explorer */ = {
+			isa = PBXGroup;
+			children = (
+				F00000150000000000000015 /* ExplorerView.swift */,
+				F00000160000000000000016 /* BranchAndCommitsSheets.swift */,
+			);
+			path = Explorer;
+			sourceTree = "<group>";
+		};
+		G00000090000000000000009 /* Reader */ = {
+			isa = PBXGroup;
+			children = (
+				F00000170000000000000017 /* CodeReaderView.swift */,
+			);
+			path = Reader;
+			sourceTree = "<group>";
+		};
+		G00000100000000000000010 /* Agent */ = {
+			isa = PBXGroup;
+			children = (
+				F00000180000000000000018 /* AgentView.swift */,
+			);
+			path = Agent;
+			sourceTree = "<group>";
+		};
+		G00000110000000000000011 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				F00000190000000000000019 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		G00000120000000000000012 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F00000200000000000000020 /* Assets.xcassets */,
+				F00000210000000000000021 /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		G00000990000000000000099 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000000 /* BecameRepo.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T00000010000000000000001 /* BecameRepo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000020000000000000002 /* Build configuration list for PBXNativeTarget "BecameRepo" */;
+			buildPhases = (
+				S00000010000000000000001 /* Sources */,
+				D00000010000000000000001 /* Frameworks */,
+				R00000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BecameRepo;
+			productName = BecameRepo;
+			productReference = F00000000000000000000000 /* BecameRepo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		P00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+			};
+			buildConfigurationList = C00000010000000000000001 /* Build configuration list for PBXProject "BecameRepo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G00000000000000000000000;
+			productRefGroup = G00000990000000000000099 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T00000010000000000000001 /* BecameRepo */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R00000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000200000000000000020 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S00000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000010000000000000001 /* BecameRepoApp.swift in Sources */,
+				B00000020000000000000002 /* AppState.swift in Sources */,
+				B00000030000000000000003 /* ContentView.swift in Sources */,
+				B00000040000000000000004 /* Tokens.swift in Sources */,
+				B00000050000000000000005 /* Components.swift in Sources */,
+				B00000060000000000000006 /* SyntaxHighlighter.swift in Sources */,
+				B00000070000000000000007 /* RepositoryModels.swift in Sources */,
+				B00000080000000000000008 /* AgentModels.swift in Sources */,
+				B00000090000000000000009 /* KeychainStore.swift in Sources */,
+				B00000100000000000000010 /* BitbucketService.swift in Sources */,
+				B00000110000000000000011 /* DemoBitbucketService.swift in Sources */,
+				B00000120000000000000012 /* GeminiAgentService.swift in Sources */,
+				B00000130000000000000013 /* RepositoriesView.swift in Sources */,
+				B00000140000000000000014 /* AddConnectionSheet.swift in Sources */,
+				B00000150000000000000015 /* ExplorerView.swift in Sources */,
+				B00000160000000000000016 /* BranchAndCommitsSheets.swift in Sources */,
+				B00000170000000000000017 /* CodeReaderView.swift in Sources */,
+				B00000180000000000000018 /* AgentView.swift in Sources */,
+				B00000190000000000000019 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		X00000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Debug;
+		};
+		X00000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.10;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		X00000030000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BecameRepo/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.becamerepo.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		X00000040000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BecameRepo/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.becamerepo.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C00000010000000000000001 /* Build configuration list for PBXProject "BecameRepo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				X00000010000000000000001 /* Debug */,
+				X00000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C00000020000000000000002 /* Build configuration list for PBXNativeTarget "BecameRepo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				X00000030000000000000003 /* Debug */,
+				X00000040000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = P00000010000000000000001 /* Project object */;
+}

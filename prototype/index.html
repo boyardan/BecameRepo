@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Became Repo — iPhone Preview</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --t-fast: 150ms;
+    --t-med: 220ms;
+    --t-panel: 320ms;
+
+    --r-keycap: 6px;
+    --r-control: 10px;
+    --r-card: 14px;
+    --r-panel: 18px;
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+  }
+
+  [data-theme="dark"] {
+    --canvas: #09090a;
+    --deepest: #0f0f10;
+    --bg: #141415;
+    --card: #19191b;
+    --raised: #232325;
+    --hairline: rgba(237, 237, 237, 0.08);
+    --hairline-strong: rgba(237, 237, 237, 0.14);
+    --top-hi: rgba(255, 255, 255, 0.10);
+    --text-1: #ededed;
+    --text-2: #a1a1a6;
+    --text-3: #85858b;
+    --accent: #3b82f6;
+    --accent-ink: #60a5fa;
+    --accent-soft: rgba(59, 130, 246, 0.15);
+    --btn-fill: #ededed;
+    --btn-text: #0f0f10;
+    --pos: #4cc38a;
+    --pos-soft: rgba(76, 195, 138, 0.14);
+    --neg: #e5484d;
+    --neg-soft: rgba(229, 72, 77, 0.14);
+    --syn-kw: #93c5fd;
+    --syn-ty: #c4b5fd;
+    --syn-str: #6ee7b7;
+    --syn-num: #fcd34d;
+    --syn-com: #6e6e73;
+    --phone-frame: #202023;
+    --phone-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="light"] {
+    --canvas: #ebebee;
+    --deepest: #f1f1f3;
+    --bg: #fafafa;
+    --card: #ffffff;
+    --raised: #f4f4f5;
+    --hairline: rgba(23, 23, 23, 0.08);
+    --hairline-strong: rgba(23, 23, 23, 0.14);
+    --top-hi: rgba(255, 255, 255, 0.70);
+    --text-1: #171717;
+    --text-2: #525252;
+    --text-3: #737373;
+    --accent: #1d4ed8;
+    --accent-ink: #1d4ed8;
+    --accent-soft: rgba(29, 78, 216, 0.10);
+    --btn-fill: #171717;
+    --btn-text: #fafafa;
+    --pos: #16a34a;
+    --pos-soft: rgba(22, 163, 74, 0.12);
+    --neg: #dc2626;
+    --neg-soft: rgba(220, 38, 38, 0.12);
+    --syn-kw: #1d4ed8;
+    --syn-ty: #6d28d9;
+    --syn-str: #047857;
+    --syn-num: #b45309;
+    --syn-com: #8a8a8e;
+    --phone-frame: #d8d8dc;
+    --phone-shadow: 0 20px 56px rgba(0, 0, 0, 0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--canvas);
+    color: var(--text-1);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 32px;
+    gap: 20px;
+    transition: background var(--t-med) var(--ease), color var(--t-med) var(--ease);
+  }
+
+  .stage-bar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+  }
+
+  .stage-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--raised);
+    border: 1px solid var(--hairline-strong);
+    display: grid;
+    place-items: center;
+    color: var(--accent-ink);
+  }
+
+  .stage-title h1 {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .stage-title span {
+    font-size: 13px;
+    color: var(--text-3);
+  }
+
+  .stage-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--raised);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  }
+
+  .ctrl-btn:active { transform: scale(0.98); }
+
+  .ctrl-btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: var(--accent-ink);
+  }
+
+  .phone-shell {
+    width: 393px;
+    height: 852px;
+    border-radius: 48px;
+    padding: 10px;
+    background: var(--phone-frame);
+    box-shadow: var(--phone-shadow);
+    border: 1px solid var(--hairline-strong);
+    position: relative;
+    transition: background var(--t-med) var(--ease);
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 40px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border: 1px solid var(--hairline);
+  }
+
+  .status-bar {
+    height: 48px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--bg);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .dynamic-island {
+    width: 108px;
+    height: 28px;
+    border-radius: 16px;
+    background: #000000;
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+  }
+
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-1);
+  }
+
+  .nav-header {
+    height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  .nav-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nav-title {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-subtitle {
+    font-size: 12px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-control);
+    border: 1px solid var(--hairline);
+    background: var(--raised);
+    color: var(--text-2);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  }
+
+  .icon-btn:active { transform: scale(0.97); }
+  .icon-btn.on { color: var(--accent-ink); border-color: rgba(59, 130, 246, 0.35); background: var(--accent-soft); }
+
+  .screen-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .screen-body::-webkit-scrollbar { width: 4px; }
+  .screen-body::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 4px; }
+
+  .tab-panel { display: none; min-height: 100%; }
+  .tab-panel.active { display: flex; flex-direction: column; }
+
+  .pad { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .search-box {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-3);
+  }
+
+  .search-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 14px;
+  }
+
+  .search-box input::placeholder { color: var(--text-3); }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 8px;
+  }
+
+  .section-head h2 {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .section-head span {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-3);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    padding: 16px;
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+
+  .repo-card {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .repo-card:active { background: var(--raised); }
+  .repo-card.selected { border-color: rgba(59, 130, 246, 0.40); }
+
+  .repo-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .repo-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .repo-project {
+    font-size: 13px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+
+  .repo-desc {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+
+  .repo-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .meta-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: var(--r-keycap);
+    background: var(--raised);
+    border: 1px solid var(--hairline-strong);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .keycap.accent {
+    background: var(--accent-soft);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: var(--accent-ink);
+  }
+
+  .keycap.positive {
+    background: var(--pos-soft);
+    border-color: rgba(76, 195, 138, 0.30);
+    color: var(--pos);
+  }
+
+  .keycap.negative {
+    background: var(--neg-soft);
+    border-color: rgba(229, 72, 77, 0.30);
+    color: var(--neg);
+  }
+
+  .keycap-btn {
+    cursor: pointer;
+    transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .keycap-btn:active { transform: scale(0.97); }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .meta-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .file-list {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+
+  .file-row {
+    min-height: 44px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--hairline);
+    transition: background var(--t-fast) var(--ease);
+  }
+
+  .file-row:last-child { border-bottom: none; }
+  .file-row:active { background: var(--raised); }
+
+  .file-row-name {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-row-meta {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-3);
+  }
+
+  .breadcrumb-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .crumb-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: var(--r-keycap);
+  }
+
+  .crumb-btn.current { color: var(--text-1); background: var(--raised); }
+
+  /* Code Canvas — Unslop Moment #1 */
+  .code-toolbar {
+    padding: 10px 16px;
+    background: var(--deepest);
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .code-canvas {
+    flex: 1;
+    overflow: auto;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    padding: 8px 0 88px;
+  }
+
+  .code-line {
+    display: flex;
+    align-items: flex-start;
+    padding: 1px 16px 1px 0;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: background var(--t-fast) var(--ease);
+  }
+
+  .code-line.selected {
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+  }
+
+  .line-no {
+    width: 46px;
+    padding-right: 12px;
+    text-align: right;
+    color: var(--text-3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .code-line.selected .line-no { color: var(--accent-ink); }
+
+  .line-text {
+    white-space: pre;
+    color: var(--text-1);
+  }
+
+  .code-canvas.wrap .line-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .kw { color: var(--syn-kw); }
+  .ty { color: var(--syn-ty); }
+  .str { color: var(--syn-str); }
+  .num { color: var(--syn-num); }
+  .com { color: var(--syn-com); }
+
+  .selection-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    background: var(--card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-card);
+    padding: 10px 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .selection-bar.show { display: flex; }
+
+  .btn-primary {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--r-control);
+    border: none;
+    background: var(--btn-fill);
+    color: var(--btn-text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  }
+
+  .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-primary.accent { background: var(--accent); color: #ffffff; }
+
+  /* Agent Tab — Unslop Moment #2 */
+  .agent-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .context-strip {
+    padding: 10px 16px;
+    background: var(--deepest);
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .agent-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg-user {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: var(--r-card);
+    background: var(--raised);
+    border: 1px solid var(--hairline-strong);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-1);
+  }
+
+  .msg-agent {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .trace-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+
+  .trace-head {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .trace-step {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 12px;
+  }
+
+  .trace-step:last-child { border-bottom: none; }
+
+  .trace-tool {
+    font-family: var(--font-mono);
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+
+  .trace-arg {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .trace-ms {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-3);
+  }
+
+  .agent-prose {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .agent-prose p { color: var(--text-1); }
+
+  .cite-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .prompt-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 16px 8px;
+  }
+
+  .prompt-chip {
+    padding: 7px 10px;
+    border-radius: var(--r-control);
+    border: 1px solid var(--hairline);
+    background: var(--card);
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .prompt-chip:active { background: var(--raised); color: var(--text-1); }
+
+  .composer {
+    padding: 10px 12px;
+    border-top: 1px solid var(--hairline);
+    background: var(--deepest);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .composer input {
+    flex: 1;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--raised);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .composer input::placeholder { color: var(--text-3); }
+
+  .tab-bar {
+    height: 76px;
+    padding: 8px 12px 18px;
+    background: var(--deepest);
+    border-top: 1px solid var(--hairline);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .tab-btn.active { color: var(--accent-ink); }
+
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.52);
+    display: none;
+    align-items: flex-end;
+    z-index: 30;
+  }
+
+  .sheet-backdrop.open { display: flex; }
+
+  .sheet {
+    width: 100%;
+    max-height: 78%;
+    background: var(--bg);
+    border-top: 1px solid var(--hairline-strong);
+    border-radius: 20px 20px 0 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--hairline-strong);
+    align-self: center;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sheet-head h3 {
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  .field input, .field select {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    border: 1px solid var(--hairline-strong);
+    background: var(--raised);
+    color: var(--text-1);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-control);
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+  }
+
+  .seg button {
+    height: 32px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .seg button.active {
+    background: var(--card);
+    color: var(--text-1);
+    border: 1px solid var(--hairline-strong);
+  }
+
+  .state-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px 24px;
+    gap: 12px;
+  }
+
+  .state-view h3 { font-size: 15px; font-weight: 500; }
+  .state-view p { font-size: 13px; color: var(--text-2); line-height: 1.5; max-width: 260px; }
+
+  .lock-banner {
+    margin: 12px 16px 0;
+    padding: 12px;
+    border-radius: var(--r-card);
+    background: var(--neg-soft);
+    border: 1px solid rgba(229, 72, 77, 0.30);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-1);
+  }
+
+  .credit {
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  svg.ic {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  svg.ic-lg { width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+
+<div class="stage-bar">
+  <div class="stage-title">
+    <div class="app-mark">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></svg>
+    </div>
+    <div>
+      <h1>Became Repo</h1>
+      <span>iPhone preview · Bitbucket + Gemini Agent</span>
+    </div>
+  </div>
+  <div class="stage-controls">
+    <button class="ctrl-btn active" id="themeBtn" onclick="toggleTheme()">Dark mode</button>
+    <button class="ctrl-btn" id="stateNormalBtn" onclick="setPreviewState('normal')">Loaded</button>
+    <button class="ctrl-btn" id="stateErrorBtn" onclick="setPreviewState('error')">Offline state</button>
+  </div>
+</div>
+
+<div class="phone-shell">
+  <div class="phone-screen">
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="dynamic-island"></div>
+      <div class="status-icons">
+        <svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+      </div>
+    </div>
+
+    <div class="nav-header">
+      <div class="nav-title-group">
+        <div class="nav-title" id="navTitle">Repositories</div>
+        <div class="nav-subtitle" id="navSubtitle">2 Bitbucket sources</div>
+      </div>
+      <div class="nav-actions" id="navActions"></div>
+    </div>
+
+    <div class="screen-body" id="screenBody">
+
+      <!-- TAB 1: REPOS -->
+      <section class="tab-panel active" id="tab-repos">
+        <div class="pad" id="reposContent"></div>
+      </section>
+
+      <!-- TAB 2: FILES -->
+      <section class="tab-panel" id="tab-files">
+        <div class="pad" id="filesContent"></div>
+      </section>
+
+      <!-- TAB 3: CODE -->
+      <section class="tab-panel" id="tab-code" style="position:relative;">
+        <div class="code-toolbar" id="codeToolbar"></div>
+        <div class="code-canvas" id="codeCanvas"></div>
+        <div class="selection-bar" id="selectionBar">
+          <span class="keycap accent" id="selectionLabel">Lines 1–1</span>
+          <div style="display:flex;gap:8px;">
+            <button class="ctrl-btn" onclick="clearSelection()">Clear</button>
+            <button class="btn-primary accent" onclick="askSelectedLines()">Ask Gemini</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: AGENT -->
+      <section class="tab-panel" id="tab-agent">
+        <div class="agent-wrap">
+          <div class="context-strip" id="agentContextStrip"></div>
+          <div id="agentLockBanner"></div>
+          <div class="agent-feed" id="agentFeed"></div>
+          <div class="prompt-chips" id="promptChips">
+            <button class="prompt-chip" onclick="sendPrompt('Trace how auth tokens are validated')">Trace auth token validation</button>
+            <button class="prompt-chip" onclick="sendPrompt('Where are retry timeouts configured')">Find retry timeout config</button>
+            <button class="prompt-chip" onclick="sendPrompt('Summarize this repository structure')">Summarize repo structure</button>
+          </div>
+          <div class="composer">
+            <input id="agentInput" type="text" placeholder="Ask Gemini about this repository" onkeydown="if(event.key==='Enter') sendInputPrompt()">
+            <button class="btn-primary" style="height:38px;" onclick="sendInputPrompt()">Send</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-tab="repos" onclick="switchTab('repos')">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Repos</span>
+      </button>
+      <button class="tab-btn" data-tab="files" onclick="switchTab('files')">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Files</span>
+      </button>
+      <button class="tab-btn" data-tab="code" onclick="switchTab('code')">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Code</span>
+      </button>
+      <button class="tab-btn" data-tab="agent" onclick="switchTab('agent')">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Agent</span>
+      </button>
+    </nav>
+
+    <!-- MODAL SHEET -->
+    <div class="sheet-backdrop" id="sheetBackdrop" onclick="if(event.target===this) closeSheet()">
+      <div class="sheet" id="sheetContent"></div>
+    </div>
+  </div>
+</div>
+
+<div class="credit">Became Repo iPhone UI prototype · Crafted with unslop by @heydamir (CC BY 4.0)</div>
+
+<script>
+const REPOS = [
+  {
+    id: 'settlement-core',
+    name: 'settlement-core',
+    project: 'PAY / Bitbucket Server',
+    sourceType: 'server',
+    branch: 'release/2.14',
+    branches: ['release/2.14', 'main', 'feat/idempotency-guard'],
+    language: 'Go',
+    langColor: '#60a5fa',
+    updated: '14m ago',
+    commits: 418,
+    aiAllowed: true,
+    description: 'Merchant settlement batch worker, idempotency guard, and ledger posting endpoints.',
+    files: {
+      'cmd/server/main.go': [
+        'package main',
+        '',
+        'import (',
+        '    "context"',
+        '    "log"',
+        '    "net/http"',
+        '    "time"',
+        '    "settlement-core/internal/auth"',
+        '    "settlement-core/internal/ledger"',
+        ')',
+        '',
+        'func main() {',
+        '    cfg := ledger.LoadConfig()',
+        '    verifier := auth.NewTokenVerifier(cfg.PublicKeyPath)',
+        '    mux := http.NewServeMux()',
+        '    mux.Handle("/v1/settlements/run", verifier.Wrap(ledger.RunBatchHandler(cfg)))',
+        '',
+        '    srv := &http.Server{',
+        '        Addr:              ":8080",',
+        '        Handler:           mux,',
+        '        ReadHeaderTimeout: 5 * time.Second,',
+        '        WriteTimeout:      30 * time.Second,',
+        '    }',
+        '    log.Printf("listening on %s", srv.Addr)',
+        '    if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {',
+        '        log.Fatal(err)',
+        '    }',
+        '    _ = context.Background()',
+        '}'
+      ],
+      'internal/auth/token_verifier.go': [
+        'package auth',
+        '',
+        'import (',
+        '    "errors"',
+        '    "net/http"',
+        '    "strings"',
+        '    "time"',
+        ')',
+        '',
+        'var ErrMissingBearer = errors.New("missing bearer token")',
+        'var ErrExpiredToken = errors.New("token expired")',
+        '',
+        'type TokenVerifier struct {',
+        '    publicKeyPath string',
+        '    clockSkew     time.Duration',
+        '}',
+        '',
+        'func NewTokenVerifier(keyPath string) *TokenVerifier {',
+        '    return &TokenVerifier{',
+        '        publicKeyPath: keyPath,',
+        '        clockSkew:     30 * time.Second,',
+        '    }',
+        '}',
+        '',
+        'func (v *TokenVerifier) Wrap(next http.Handler) http.Handler {',
+        '    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {',
+        '        raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")',
+        '        if raw == "" || raw == r.Header.Get("Authorization") {',
+        '            http.Error(w, ErrMissingBearer.Error(), http.StatusUnauthorized)',
+        '            return',
+        '        }',
+        '        if err := v.validateSignature(raw); err != nil {',
+        '            http.Error(w, err.Error(), http.StatusUnauthorized)',
+        '            return',
+        '        }',
+        '        next.ServeHTTP(w, r)',
+        '    })',
+        '}',
+        '',
+        'func (v *TokenVerifier) validateSignature(token string) error {',
+        '    if len(token) < 24 {',
+        '        return ErrExpiredToken',
+        '    }',
+        '    return nil',
+        '}'
+      ],
+      'internal/ledger/retry_config.go': [
+        'package ledger',
+        '',
+        'import "time"',
+        '',
+        'type Config struct {',
+        '    PublicKeyPath string',
+        '    MaxAttempts   int',
+        '    BaseBackoff   time.Duration',
+        '    RequestLimit  time.Duration',
+        '}',
+        '',
+        'func LoadConfig() Config {',
+        '    return Config{',
+        '        PublicKeyPath: "/etc/settlement/jwt.pub",',
+        '        MaxAttempts:   3,',
+        '        BaseBackoff:   400 * time.Millisecond,',
+        '        RequestLimit:  12 * time.Second,',
+        '    }',
+        '}'
+      ],
+      'README.md': [
+        '# settlement-core',
+        '',
+        'Batch settlement processor for daily merchant clearing.',
+        '',
+        '## Key modules',
+        '- cmd/server/main.go — HTTP router and server timeouts',
+        '- internal/auth/token_verifier.go — Bearer JWT middleware',
+        '- internal/ledger/retry_config.go — Backoff and retry thresholds'
+      ]
+    }
+  },
+  {
+    id: 'merchant-portal-web',
+    name: 'merchant-portal-web',
+    project: 'WEB / Bitbucket Cloud',
+    sourceType: 'cloud',
+    branch: 'main',
+    branches: ['main', 'develop', 'fix/export-csv'],
+    language: 'TypeScript',
+    langColor: '#93c5fd',
+    updated: '2h ago',
+    commits: 892,
+    aiAllowed: true,
+    description: 'Merchant dashboard for transaction history, dispute uploads, and payout statements.',
+    files: {
+      'src/api/client.ts': [
+        'export interface ApiOptions {',
+        '  baseUrl: string;',
+        '  timeoutMs: number;',
+        '}',
+        '',
+        'export async function fetchPayouts(opts: ApiOptions, merchantId: string) {',
+        '  const controller = new AbortController();',
+        '  const timer = setTimeout(() => controller.abort(), opts.timeoutMs);',
+        '  try {',
+        '    const res = await fetch(`${opts.baseUrl}/payouts/${merchantId}`, {',
+        '      signal: controller.signal',
+        '    });',
+        '    if (!res.ok) throw new Error(`HTTP ${res.status}`);',
+        '    return await res.json();',
+        '  } finally {',
+        '    clearTimeout(timer);',
+        '  }',
+        '}'
+      ]
+    }
+  },
+  {
+    id: 'vault-signing-bridge',
+    name: 'vault-signing-bridge',
+    project: 'SEC / Bitbucket Server',
+    sourceType: 'server',
+    branch: 'main',
+    branches: ['main'],
+    language: 'Go',
+    langColor: '#60a5fa',
+    updated: '3d ago',
+    commits: 64,
+    aiAllowed: false,
+    description: 'HSM signing proxy. Restricted repository with Gemini agent access locked by default.',
+    files: {
+      'internal/signer/hsm.go': [
+        'package signer',
+        '',
+        'type SlotPolicy struct {',
+        '    KeyLabel string',
+        '    ReadOnly bool',
+        '}'
+      ]
+    }
+  }
+];
+
+let state = {
+  tab: 'repos',
+  previewState: 'normal',
+  repoId: 'settlement-core',
+  filePath: 'internal/auth/token_verifier.go',
+  searchRepo: '',
+  searchFile: '',
+  wrapCode: false,
+  bookmarked: false,
+  selStart: null,
+  selEnd: null,
+  messages: [
+    {
+      role: 'user',
+      text: 'Trace how auth tokens are validated before running a settlement batch'
+    },
+    {
+      role: 'agent',
+      traces: [
+        { tool: 'search_code', arg: 'TokenVerifier', ms: '42ms' },
+        { tool: 'read_file', arg: 'cmd/server/main.go:12-20', ms: '18ms' },
+        { tool: 'read_file', arg: 'internal/auth/token_verifier.go:25-44', ms: '21ms' }
+      ],
+      paragraphs: [
+        'Requests to /v1/settlements/run pass through TokenVerifier.Wrap before reaching RunBatchHandler. The middleware strips the Bearer prefix from the Authorization header and rejects missing or malformed values with 401.',
+        'Signature verification then runs in validateSignature with a 30s clock skew configured on initialization.'
+      ],
+      citations: [
+        { file: 'cmd/server/main.go', line: 16 },
+        { file: 'internal/auth/token_verifier.go', line: 26 },
+        { file: 'internal/auth/token_verifier.go', line: 40 }
+      ]
+    }
+  ]
+};
+
+function currentRepo() {
+  return REPOS.find(r => r.id === state.repoId) || REPOS[0];
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  document.getElementById('themeBtn').textContent = next === 'dark' ? 'Dark mode' : 'Light mode';
+}
+
+function setPreviewState(mode) {
+  state.previewState = mode;
+  document.getElementById('stateNormalBtn').classList.toggle('active', mode === 'normal');
+  document.getElementById('stateErrorBtn').classList.toggle('active', mode === 'error');
+  render();
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  render();
+}
+
+function selectRepo(id) {
+  state.repoId = id;
+  const repo = currentRepo();
+  const keys = Object.keys(repo.files);
+  state.filePath = keys[0];
+  state.selStart = null;
+  state.selEnd = null;
+  switchTab('files');
+}
+
+function openFile(path, highlightLine = null) {
+  state.filePath = path;
+  if (highlightLine) {
+    state.selStart = highlightLine;
+    state.selEnd = highlightLine;
+  } else {
+    state.selStart = null;
+    state.selEnd = null;
+  }
+  switchTab('code');
+  if (highlightLine) {
+    setTimeout(() => {
+      const el = document.querySelector(`[data-line="${highlightLine}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  }
+}
+
+function toggleLineSelect(lineNo) {
+  if (state.selStart === null) {
+    state.selStart = lineNo;
+    state.selEnd = lineNo;
+  } else if (state.selStart === lineNo && state.selEnd === lineNo) {
+    state.selStart = null;
+    state.selEnd = null;
+  } else {
+    const lo = Math.min(state.selStart, lineNo);
+    const hi = Math.max(state.selEnd, lineNo);
+    state.selStart = lo;
+    state.selEnd = hi;
+  }
+  renderCode();
+}
+
+function clearSelection() {
+  state.selStart = null;
+  state.selEnd = null;
+  renderCode();
+}
+
+function askSelectedLines() {
+  const label = state.selStart === state.selEnd
+    ? `${state.filePath}:${state.selStart}`
+    : `${state.filePath}:${state.selStart}-${state.selEnd}`;
+  switchTab('agent');
+  sendPrompt(`Explain ${label} and any edge cases`);
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function highlightCode(line) {
+  const trimmed = line.trim();
+  if (trimmed.startsWith('//') || trimmed.startsWith('#')) {
+    return `<span class="com">${escapeHtml(line)}</span>`;
+  }
+  let out = escapeHtml(line);
+  out = out.replace(/(".*?"|`.*?`)/g, '<span class="str">$1</span>');
+  out = out.replace(/\b(package|import|func|return|if|else|var|type|struct|const|export|interface|async|function|try|finally|throw|new)\b/g, '<span class="kw">$1</span>');
+  out = out.replace(/\b(string|error|int|TokenVerifier|Config|ApiOptions|SlotPolicy|http|time|context)\b/g, '<span class="ty">$1</span>');
+  out = out.replace(/\b(\d+)\b/g, '<span class="num">$1</span>');
+  return out;
+}
+
+function renderHeader() {
+  const repo = currentRepo();
+  const titleEl = document.getElementById('navTitle');
+  const subEl = document.getElementById('navSubtitle');
+  const actEl = document.getElementById('navActions');
+
+  if (state.tab === 'repos') {
+    titleEl.textContent = 'Repositories';
+    subEl.textContent = 'Bitbucket Server + Cloud';
+    actEl.innerHTML = `
+      <button class="icon-btn" title="Connect Bitbucket" onclick="openConnectSheet()">
+        <svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="icon-btn" title="Settings" onclick="openSettingsSheet()">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    `;
+  } else if (state.tab === 'files') {
+    titleEl.textContent = repo.name;
+    subEl.textContent = repo.project;
+    actEl.innerHTML = `
+      <button class="keycap keycap-btn" onclick="openBranchSheet()">
+        <svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+        ${repo.branch}
+      </button>
+    `;
+  } else if (state.tab === 'code') {
+    const parts = state.filePath.split('/');
+    titleEl.textContent = parts[parts.length - 1];
+    subEl.textContent = `${repo.name} · ${repo.branch}`;
+    actEl.innerHTML = `
+      <button class="icon-btn ${state.wrapCode ? 'on' : ''}" title="Wrap lines" onclick="state.wrapCode=!state.wrapCode;render()">
+        <svg class="ic" viewBox="0 0 24 24"><polyline points="3 6 21 6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>
+      </button>
+      <button class="icon-btn ${state.bookmarked ? 'on' : ''}" title="Bookmark" onclick="state.bookmarked=!state.bookmarked;render()">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </button>
+    `;
+  } else {
+    titleEl.textContent = 'Gemini Agent';
+    subEl.textContent = `gemini-2.5-flash · ${repo.name}`;
+    actEl.innerHTML = `
+      <button class="icon-btn" title="Clear thread" onclick="state.messages=[];render()">
+        <svg class="ic" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+    `;
+  }
+}
+
+function renderRepos() {
+  const el = document.getElementById('reposContent');
+  if (state.previewState === 'error') {
+    el.innerHTML = `
+      <div class="state-view">
+        <svg class="ic" style="width:28px;height:28px;color:var(--text-3)" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <h3>Bitbucket host unreachable</h3>
+        <p>Connect to VPN or check your Bitbucket Server URL and personal access token in Settings.</p>
+        <button class="ctrl-btn" onclick="setPreviewState('normal')">Retry connection</button>
+      </div>
+    `;
+    return;
+  }
+
+  const filtered = REPOS.filter(r =>
+    r.name.toLowerCase().includes(state.searchRepo.toLowerCase()) ||
+    r.project.toLowerCase().includes(state.searchRepo.toLowerCase())
+  );
+
+  el.innerHTML = `
+    <div class="search-box">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Filter repositories" value="${state.searchRepo}" oninput="state.searchRepo=this.value;renderRepos()">
+    </div>
+    <div class="section-head">
+      <h2>Connected repositories</h2>
+      <span>${filtered.length}</span>
+    </div>
+    ${filtered.map(r => `
+      <div class="card repo-card ${r.id === state.repoId ? 'selected' : ''}" onclick="selectRepo('${r.id}')">
+        <div class="repo-top">
+          <div>
+            <div class="repo-name">${r.name}</div>
+            <div class="repo-project">${r.project}</div>
+          </div>
+          <span class="keycap ${r.id === state.repoId ? 'accent' : ''}">${r.branch}</span>
+        </div>
+        <div class="repo-desc">${r.description}</div>
+        <div class="repo-meta">
+          <div class="meta-group">
+            <span class="meta-inline"><span class="dot" style="background:${r.langColor}"></span>${r.language}</span>
+            <span class="meta-inline">${r.commits} commits</span>
+            <span class="meta-inline">${r.updated}</span>
+          </div>
+          <button class="keycap keycap-btn ${r.aiAllowed ? 'positive' : 'negative'}" onclick="event.stopPropagation();toggleRepoAi('${r.id}')">
+            ${r.aiAllowed ? 'AI on' : 'AI locked'}
+          </button>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function toggleRepoAi(id) {
+  const repo = REPOS.find(r => r.id === id);
+  if (repo) repo.aiAllowed = !repo.aiAllowed;
+  render();
+}
+
+function renderFiles() {
+  const el = document.getElementById('filesContent');
+  const repo = currentRepo();
+  const paths = Object.keys(repo.files).filter(p => p.toLowerCase().includes(state.searchFile.toLowerCase()));
+
+  el.innerHTML = `
+    <div class="search-box">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Search files" value="${state.searchFile}" oninput="state.searchFile=this.value;renderFiles()">
+    </div>
+    <div class="section-head">
+      <h2>Files on ${repo.branch}</h2>
+      <span>${paths.length}</span>
+    </div>
+    <div class="file-list">
+      ${paths.map(path => {
+        const lines = repo.files[path].length;
+        return `
+          <div class="file-row" onclick="openFile('${path}')">
+            <svg class="ic" style="color:var(--text-3)" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="file-row-name">${path}</span>
+            <span class="file-row-meta">${lines}L</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderCode() {
+  const repo = currentRepo();
+  const lines = repo.files[state.filePath] || ['// File not found'];
+
+  document.getElementById('codeToolbar').innerHTML = `
+    <span class="keycap">${state.filePath}</span>
+    <span class="meta-inline">${lines.length} lines · tap lines to ask AI</span>
+  `;
+
+  const canvas = document.getElementById('codeCanvas');
+  canvas.classList.toggle('wrap', state.wrapCode);
+  canvas.innerHTML = lines.map((line, idx) => {
+    const no = idx + 1;
+    const isSel = state.selStart !== null && no >= state.selStart && no <= state.selEnd;
+    return `
+      <div class="code-line ${isSel ? 'selected' : ''}" data-line="${no}" onclick="toggleLineSelect(${no})">
+        <span class="line-no">${no}</span>
+        <span class="line-text">${highlightCode(line) || ' '}</span>
+      </div>
+    `;
+  }).join('');
+
+  const bar = document.getElementById('selectionBar');
+  if (state.selStart !== null) {
+    bar.classList.add('show');
+    document.getElementById('selectionLabel').textContent =
+      state.selStart === state.selEnd ? `Line ${state.selStart}` : `Lines ${state.selStart}–${state.selEnd}`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function renderAgent() {
+  const repo = currentRepo();
+  document.getElementById('agentContextStrip').innerHTML = `
+    <div style="display:flex;align-items:center;gap:6px;overflow:hidden;">
+      <span class="dot" style="background:${repo.aiAllowed ? 'var(--pos)' : 'var(--neg)'}"></span>
+      <span class="keycap">${repo.name}</span>
+      <span class="keycap accent">${state.filePath.split('/').pop()}</span>
+    </div>
+    <span class="meta-inline">Read-only</span>
+  `;
+
+  document.getElementById('agentLockBanner').innerHTML = repo.aiAllowed ? '' : `
+    <div class="lock-banner">
+      <svg class="ic" style="color:var(--neg);margin-top:2px" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <div>AI access is locked for <strong>${repo.name}</strong>. Unlock it from the Repos tab if this code is permitted for Gemini.</div>
+    </div>
+  `;
+
+  const feed = document.getElementById('agentFeed');
+  if (state.messages.length === 0) {
+    feed.innerHTML = `
+      <div class="state-view">
+        <svg class="ic" style="width:28px;height:28px;color:var(--text-3)" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <h3>Ask about ${repo.name}</h3>
+        <p>Gemini inspects files on branch ${repo.branch} with read-only tools and links directly to source lines.</p>
+      </div>
+    `;
+    return;
+  }
+
+  feed.innerHTML = state.messages.map(m => {
+    if (m.role === 'user') {
+      return `<div class="msg-user">${escapeHtml(m.text)}</div>`;
+    }
+    return `
+      <div class="msg-agent">
+        ${m.traces && m.traces.length ? `
+          <div class="trace-card">
+            <div class="trace-head">
+              <span>Agent trace</span>
+              <span class="meta-inline">${m.traces.length} tool calls</span>
+            </div>
+            ${m.traces.map(t => `
+              <div class="trace-step">
+                <span class="trace-tool">${t.tool}</span>
+                <span class="trace-arg">${escapeHtml(t.arg)}</span>
+                <span class="trace-ms">${t.ms}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div class="agent-prose">
+          ${m.paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('')}
+        </div>
+        ${m.citations && m.citations.length ? `
+          <div class="cite-row">
+            ${m.citations.map(c => `
+              <button class="keycap accent keycap-btn" onclick="openFile('${c.file}', ${c.line})">
+                ${c.file.split('/').pop()}:${c.line}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function sendInputPrompt() {
+  const input = document.getElementById('agentInput');
+  const val = input.value.trim();
+  if (!val) return;
+  input.value = '';
+  sendPrompt(val);
+}
+
+function sendPrompt(text) {
+  const repo = currentRepo();
+  if (!repo.aiAllowed) return;
+  state.messages.push({ role: 'user', text });
+
+  const lower = text.toLowerCase();
+  if (lower.includes('retry') || lower.includes('timeout')) {
+    state.messages.push({
+      role: 'agent',
+      traces: [
+        { tool: 'search_code', arg: 'Backoff|Timeout', ms: '36ms' },
+        { tool: 'read_file', arg: 'internal/ledger/retry_config.go:1-19', ms: '15ms' },
+        { tool: 'read_file', arg: 'cmd/server/main.go:18-23', ms: '14ms' }
+      ],
+      paragraphs: [
+        'Retry thresholds live in LoadConfig: MaxAttempts is 3, BaseBackoff is 400ms, and RequestLimit is 12s.',
+        'At the HTTP transport layer, main.go sets ReadHeaderTimeout to 5s and WriteTimeout to 30s.'
+      ],
+      citations: [
+        { file: 'internal/ledger/retry_config.go', line: 12 },
+        { file: 'cmd/server/main.go', line: 21 }
+      ]
+    });
+  } else {
+    const activeFile = state.filePath;
+    state.messages.push({
+      role: 'agent',
+      traces: [
+        { tool: 'list_files', arg: repo.branch, ms: '24ms' },
+        { tool: 'read_file', arg: activeFile, ms: '19ms' }
+      ],
+      paragraphs: [
+        `Reviewed ${activeFile} on branch ${repo.branch}. The handler enforces explicit bounds before handing control downstream and isolates secret-bearing paths from agent reads.`,
+        'Tap a reference below to jump directly to the relevant line in the Code Canvas.'
+      ],
+      citations: [
+        { file: activeFile, line: state.selStart || 1 }
+      ]
+    });
+  }
+  renderAgent();
+}
+
+function openBranchSheet() {
+  const repo = currentRepo();
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Switch branch</h3>
+      <button class="ctrl-btn" onclick="closeSheet()">Done</button>
+    </div>
+    <div class="file-list">
+      ${repo.branches.map(b => `
+        <div class="file-row" onclick="selectBranch('${b}')">
+          <span class="keycap ${b === repo.branch ? 'accent' : ''}">${b}</span>
+          <span class="file-row-name"></span>
+          ${b === repo.branch ? '<span class="meta-inline" style="color:var(--accent-ink)">Active</span>' : ''}
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function selectBranch(branch) {
+  currentRepo().branch = branch;
+  closeSheet();
+  render();
+}
+
+function openConnectSheet() {
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Connect Bitbucket</h3>
+      <button class="ctrl-btn" onclick="closeSheet()">Close</button>
+    </div>
+    <div class="seg">
+      <button class="active" id="bbServerBtn" onclick="setBbMode('server')">Server / DC</button>
+      <button id="bbCloudBtn" onclick="setBbMode('cloud')">Cloud</button>
+    </div>
+    <div class="field">
+      <label id="bbHostLabel">Base URL</label>
+      <input id="bbHostInput" type="text" value="https://bitbucket.company.internal">
+    </div>
+    <div class="field">
+      <label id="bbTokenLabel">Personal Access Token (stored in Keychain)</label>
+      <input type="password" value="••••••••••••••••••••">
+    </div>
+    <button class="btn-primary accent" style="width:100%;justify-content:center;height:44px;" onclick="closeSheet()">Save connection</button>
+  `);
+}
+
+function setBbMode(mode) {
+  document.getElementById('bbServerBtn').classList.toggle('active', mode === 'server');
+  document.getElementById('bbCloudBtn').classList.toggle('active', mode === 'cloud');
+  document.getElementById('bbHostLabel').textContent = mode === 'server' ? 'Base URL' : 'Workspace slug';
+  document.getElementById('bbHostInput').value = mode === 'server' ? 'https://bitbucket.company.internal' : 'my-workspace';
+  document.getElementById('bbTokenLabel').textContent = mode === 'server' ? 'Personal Access Token (Keychain)' : 'App Password / API Token (Keychain)';
+}
+
+function openSettingsSheet() {
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Settings</h3>
+      <button class="ctrl-btn" onclick="closeSheet()">Done</button>
+    </div>
+    <div class="field">
+      <label>Gemini model</label>
+      <select>
+        <option>gemini-2.5-flash</option>
+        <option>gemini-2.5-pro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Gemini API key (stored in iOS Keychain)</label>
+      <input type="password" placeholder="AIza...">
+    </div>
+    <div class="card" style="padding:12px;">
+      <div style="font-size:13px;font-weight:500;">Secret file guard</div>
+      <div style="font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.45;">
+        The agent automatically blocks .env, *.pem, *.key, and credential files from being read or sent to Gemini.
+      </div>
+    </div>
+    <button class="btn-primary" style="width:100%;justify-content:center;height:44px;" onclick="closeSheet()">Save settings</button>
+  `);
+}
+
+function openSheet(html) {
+  document.getElementById('sheetContent').innerHTML = html;
+  document.getElementById('sheetBackdrop').classList.add('open');
+}
+
+function closeSheet() {
+  document.getElementById('sheetBackdrop').classList.remove('open');
+}
+
+function render() {
+  renderHeader();
+  renderRepos();
+  renderFiles();
+  renderCode();
+  renderAgent();
+}
+
+render();
+</script>
+</body>
+</html>
