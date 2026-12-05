@@ -282,12 +282,13 @@ final class GeminiAgentService {
         do {
             switch name {
             case "list_files":
-                let prefix = (args["prefix"] as? String) ?? ""
-                let paths = try await provider.listAllFilePaths(repo: repo, branch: branch, connection: connection)
-                let filtered = paths.filter { path in
-                    !SecretFileGuard.isRestricted(path: path) && (prefix.isEmpty || path.hasPrefix(prefix))
-                }
-                return (["files": Array(filtered.prefix(120))], .completed)
+                let prefix = ((args["prefix"] as? String) ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                let nodes = try await provider.listFiles(repo: repo, branch: branch, directoryPath: prefix, connection: connection)
+                let entries = nodes
+                    .filter { !SecretFileGuard.isRestricted(path: $0.path) }
+                    .prefix(150)
+                    .map { $0.isDirectory ? "\($0.path)/" : $0.path }
+                return (["entries": Array(entries)], .completed)
 
             case "search_code":
                 let query = (args["query"] as? String) ?? ""

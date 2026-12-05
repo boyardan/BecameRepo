@@ -99,12 +99,26 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
         switch connection.hostType {
         case .server:
             let project = connection.workspaceOrProject.trimmingCharacters(in: .whitespacesAndNewlines)
-            let path = project.isEmpty
-                ? "/rest/api/1.0/repos?limit=100"
-                : "/rest/api/1.0/projects/\(encodePath(project))/repos?limit=100"
-            let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
-            let decoded = try JSONDecoder().decode(ServerRepoPage.self, from: data)
-            return decoded.values.map { item in
+            let baseEndpoint = project.isEmpty
+                ? "/rest/api/1.0/repos"
+                : "/rest/api/1.0/projects/\(encodePath(project))/repos"
+
+            var collected: [ServerRepoItem] = []
+            var start = 0
+            var pages = 0
+
+            while pages < 10 {
+                let endpoint = "\(baseEndpoint)?limit=100&start=\(start)"
+                let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: endpoint))
+                let decoded = try JSONDecoder().decode(ServerRepoPage.self, from: data)
+                collected.append(contentsOf: decoded.values)
+                if decoded.isLastPage ?? true { break }
+                guard let nextStart = decoded.nextPageStart else { break }
+                start = nextStart
+                pages += 1
+            }
+
+            return collected.map { item in
                 Repository(
                     id: "\(connection.id.uuidString):\(item.project.key)/\(item.slug)",
                     slug: item.slug,
@@ -124,10 +138,19 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
 
         case .cloud:
             let workspace = connection.workspaceOrProject.trimmingCharacters(in: .whitespacesAndNewlines)
-            let path = "/2.0/repositories/\(encodePath(workspace))?pagelen=50"
-            let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
-            let decoded = try JSONDecoder().decode(CloudRepoPage.self, from: data)
-            return decoded.values.map { item in
+            var nextURL: String? = "https://api.bitbucket.org/2.0/repositories/\(encodePath(workspace))?pagelen=100"
+            var collected: [CloudRepoItem] = []
+            var pages = 0
+
+            while let urlString = nextURL, pages < 10 {
+                let data = try await execute(try buildAbsoluteRequest(connection: connection, token: token, fullURLString: urlString))
+                let decoded = try JSONDecoder().decode(CloudRepoPage.self, from: data)
+                collected.append(contentsOf: decoded.values)
+                nextURL = decoded.next
+                pages += 1
+            }
+
+            return collected.map { item in
                 let branch = item.mainbranch?.name ?? "main"
                 return Repository(
                     id: "\(connection.id.uuidString):\(workspace)/\(item.slug)",
@@ -154,14 +177,25 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
 
         switch connection.hostType {
         case .server:
-            let path = "/rest/api/1.0/projects/\(encodePath(repo.projectKey))/repos/\(encodePath(repo.slug))/branches?limit=50"
-            let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
-            let decoded = try JSONDecoder().decode(ServerBranchPage.self, from: data)
-            return decoded.values.map(\.displayId)
+            var names: [String] = []
+            var start = 0
+            var pages = 0
+
+            while pages < 6 {
+                let path = "/rest/api/1.0/projects/\(encodePath(repo.projectKey))/repos/\(encodePath(repo.slug))/branches?limit=100&start=\(start)"
+                let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
+                let decoded = try JSONDecoder().decode(ServerBranchPage.self, from: data)
+                names.append(contentsOf: decoded.values.map(\.displayId))
+                if decoded.isLastPage ?? true { break }
+                guard let nextStart = decoded.nextPageStart else { break }
+                start = nextStart
+                pages += 1
+            }
+            return names.isEmpty ? [repo.activeBranch] : names
 
         case .cloud:
             let workspace = connection.workspaceOrProject
-            let path = "/2.0/repositories/\(encodePath(workspace))/\(encodePath(repo.slug))/refs/branches?pagelen=50"
+            let path = "/2.0/repositories/\(encodePath(workspace))/\(encodePath(repo.slug))/refs/branches?pagelen=100"
             let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
             let decoded = try JSONDecoder().decode(CloudBranchPage.self, from: data)
             return decoded.values.map(\.name)
@@ -179,11 +213,22 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
         switch connection.hostType {
         case .server:
             let encodedBranch = encodeQuery(branch)
-            let path = "/rest/api/1.0/projects/\(encodePath(repo.projectKey))/repos/\(encodePath(repo.slug))/files?at=\(encodedBranch)&limit=1000"
-            let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
-            let decoded = try JSONDecoder().decode(ServerFilesPage.self, from: data)
-            treeCache[cacheKey] = decoded.values
-            return decoded.values
+            var collected: [String] = []
+            var start = 0
+            var pages = 0
+
+            while pages < 8 {
+                let path = "/rest/api/1.0/projects/\(encodePath(repo.projectKey))/repos/\(encodePath(repo.slug))/files?at=\(encodedBranch)&limit=1000&start=\(start)"
+                let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
+                let decoded = try JSONDecoder().decode(ServerFilesPage.self, from: data)
+                collected.append(contentsOf: decoded.values)
+                if decoded.isLastPage ?? true { break }
+                guard let nextStart = decoded.nextPageStart else { break }
+                start = nextStart
+                pages += 1
+            }
+            treeCache[cacheKey] = collected
+            return collected
 
         case .cloud:
             let workspace = connection.workspaceOrProject
@@ -199,28 +244,71 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
     func listFiles(repo: Repository, branch: String, directoryPath: String, connection: BitbucketConnection?) async throws -> [RepoFileNode] {
         guard let connection else { return [] }
         let token = try requireToken(for: connection)
+        let cleanDir = directoryPath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
 
         switch connection.hostType {
         case .server:
-            let allPaths = try await listAllFilePaths(repo: repo, branch: branch, connection: connection)
-            return buildDirectoryNodes(from: allPaths, inside: directoryPath)
+            let encodedBranch = encodeQuery(branch)
+            let encodedDirPath = cleanDir.isEmpty
+                ? ""
+                : "/" + cleanDir.split(separator: "/").map { encodePath(String($0)) }.joined(separator: "/")
+
+            var nodes: [RepoFileNode] = []
+            var start = 0
+            var pages = 0
+
+            while pages < 10 {
+                let endpoint = "/rest/api/1.0/projects/\(encodePath(repo.projectKey))/repos/\(encodePath(repo.slug))/browse\(encodedDirPath)?at=\(encodedBranch)&limit=500&start=\(start)"
+                let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: endpoint))
+                let decoded = try JSONDecoder().decode(ServerBrowseResponse.self, from: data)
+                if let children = decoded.children {
+                    for entry in children.values {
+                        let name = entry.path.name ?? entry.path.components?.last ?? entry.path.toString
+                        let fullPath = cleanDir.isEmpty ? name : "\(cleanDir)/\(name)"
+                        nodes.append(RepoFileNode(
+                            name: name,
+                            path: fullPath,
+                            isDirectory: entry.type.uppercased() == "DIRECTORY",
+                            lineCount: nil
+                        ))
+                    }
+                    if children.isLastPage ?? true { break }
+                    guard let nextStart = children.nextPageStart else { break }
+                    start = nextStart
+                    pages += 1
+                } else {
+                    break
+                }
+            }
+
+            return nodes.sorted { lhs, rhs in
+                if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
 
         case .cloud:
             let workspace = connection.workspaceOrProject
-            let cleanDir = directoryPath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             let suffix = cleanDir.isEmpty ? "" : "\(cleanDir)/"
-            let path = "/2.0/repositories/\(encodePath(workspace))/\(encodePath(repo.slug))/src/\(encodePath(branch))/\(suffix)?pagelen=100"
-            let data = try await execute(try buildRequest(connection: connection, token: token, pathAndQuery: path))
-            let decoded = try JSONDecoder().decode(CloudSrcPage.self, from: data)
-            let nodes = decoded.values.map { item in
-                let name = (item.path as NSString).lastPathComponent
-                return RepoFileNode(
-                    name: name,
-                    path: item.path,
-                    isDirectory: item.type == "commit_directory",
-                    lineCount: nil
-                )
+            var nextURL: String? = "https://api.bitbucket.org/2.0/repositories/\(encodePath(workspace))/\(encodePath(repo.slug))/src/\(encodePath(branch))/\(suffix)?pagelen=100"
+            var nodes: [RepoFileNode] = []
+            var pages = 0
+
+            while let urlString = nextURL, pages < 10 {
+                let data = try await execute(try buildAbsoluteRequest(connection: connection, token: token, fullURLString: urlString))
+                let decoded = try JSONDecoder().decode(CloudSrcPage.self, from: data)
+                for item in decoded.values {
+                    let name = (item.path as NSString).lastPathComponent
+                    nodes.append(RepoFileNode(
+                        name: name,
+                        path: item.path,
+                        isDirectory: item.type == "commit_directory",
+                        lineCount: nil
+                    ))
+                }
+                nextURL = decoded.next
+                pages += 1
             }
+
             return nodes.sorted { lhs, rhs in
                 if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
                 return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
@@ -336,7 +424,11 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
 
     private func buildRequest(connection: BitbucketConnection, token: String, pathAndQuery: String) throws -> URLRequest {
         let hostBase = connection.hostType == .cloud ? "https://api.bitbucket.org" : connection.normalizedBaseURL
-        guard let url = URL(string: hostBase + pathAndQuery) else {
+        return try buildAbsoluteRequest(connection: connection, token: token, fullURLString: hostBase + pathAndQuery)
+    }
+
+    private func buildAbsoluteRequest(connection: BitbucketConnection, token: String, fullURLString: String) throws -> URLRequest {
+        guard let url = URL(string: fullURLString) else {
             throw BitbucketError.invalidURL
         }
 
@@ -367,31 +459,6 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
             throw BitbucketError.httpStatus(http.statusCode, snippet)
         }
         return data
-    }
-
-    private func buildDirectoryNodes(from allPaths: [String], inside directoryPath: String) -> [RepoFileNode] {
-        let prefix = directoryPath.isEmpty ? "" : (directoryPath.hasSuffix("/") ? directoryPath : "\(directoryPath)/")
-        var directories = Set<String>()
-        var files: [RepoFileNode] = []
-
-        for fullPath in allPaths {
-            guard fullPath.hasPrefix(prefix) else { continue }
-            let remainder = String(fullPath.dropFirst(prefix.count))
-            guard !remainder.isEmpty else { continue }
-
-            if let slashIdx = remainder.firstIndex(of: "/") {
-                let dirName = String(remainder[..<slashIdx])
-                directories.insert(dirName)
-            } else {
-                files.append(RepoFileNode(name: remainder, path: fullPath, isDirectory: false, lineCount: nil))
-            }
-        }
-
-        let dirNodes = directories.sorted().map { name in
-            RepoFileNode(name: name, path: prefix + name, isDirectory: true, lineCount: nil)
-        }
-        let fileNodes = files.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        return dirNodes + fileNodes
     }
 
     private func encodePath(_ value: String) -> String {
@@ -426,6 +493,8 @@ private extension RelativeDateTimeFormatter {
 
 private struct ServerRepoPage: Decodable {
     let values: [ServerRepoItem]
+    let isLastPage: Bool?
+    let nextPageStart: Int?
 }
 
 private struct ServerRepoItem: Decodable {
@@ -441,6 +510,8 @@ private struct ServerProject: Decodable {
 
 private struct ServerBranchPage: Decodable {
     let values: [ServerBranchItem]
+    let isLastPage: Bool?
+    let nextPageStart: Int?
 }
 
 private struct ServerBranchItem: Decodable {
@@ -449,6 +520,29 @@ private struct ServerBranchItem: Decodable {
 
 private struct ServerFilesPage: Decodable {
     let values: [String]
+    let isLastPage: Bool?
+    let nextPageStart: Int?
+}
+
+private struct ServerBrowseResponse: Decodable {
+    let children: ServerBrowseChildren?
+}
+
+private struct ServerBrowseChildren: Decodable {
+    let values: [ServerBrowseEntry]
+    let isLastPage: Bool?
+    let nextPageStart: Int?
+}
+
+private struct ServerBrowseEntry: Decodable {
+    let path: ServerBrowsePath
+    let type: String
+}
+
+private struct ServerBrowsePath: Decodable {
+    let components: [String]?
+    let name: String?
+    let toString: String
 }
 
 private struct ServerCommitPage: Decodable {
@@ -470,6 +564,7 @@ private struct ServerAuthor: Decodable {
 
 private struct CloudRepoPage: Decodable {
     let values: [CloudRepoItem]
+    let next: String?
 }
 
 private struct CloudRepoItem: Decodable {
@@ -500,6 +595,7 @@ private struct CloudBranchItem: Decodable {
 
 private struct CloudSrcPage: Decodable {
     let values: [CloudSrcItem]
+    let next: String?
 }
 
 private struct CloudSrcItem: Decodable {

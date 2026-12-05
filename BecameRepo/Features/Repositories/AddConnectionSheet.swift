@@ -122,12 +122,29 @@ struct AddConnectionSheet: View {
     private func buildConnection() -> BitbucketConnection {
         let fallbackName = hostType == .server ? "Bitbucket Server" : "Bitbucket Cloud"
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleanedHost = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleanedProject = workspaceOrProject.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if hostType == .server, let parsed = URL(string: cleanedHost), let scheme = parsed.scheme, let host = parsed.host {
+            var origin = "\(scheme)://\(host)"
+            if let port = parsed.port {
+                origin += ":\(port)"
+            }
+            let components = parsed.pathComponents.filter { $0 != "/" }
+            if cleanedProject.isEmpty,
+               let idx = components.firstIndex(of: "projects"),
+               idx + 1 < components.count {
+                cleanedProject = components[idx + 1]
+            }
+            cleanedHost = origin
+        }
+
         return BitbucketConnection(
             id: UUID(),
             displayName: name.isEmpty ? fallbackName : name,
             hostType: hostType,
-            baseURL: hostType == .cloud ? "https://api.bitbucket.org" : baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
-            workspaceOrProject: workspaceOrProject.trimmingCharacters(in: .whitespacesAndNewlines),
+            baseURL: hostType == .cloud ? "https://api.bitbucket.org" : cleanedHost,
+            workspaceOrProject: cleanedProject,
             username: username.trimmingCharacters(in: .whitespacesAndNewlines)
         )
     }
