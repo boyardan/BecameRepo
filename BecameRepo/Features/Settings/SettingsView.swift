@@ -14,11 +14,22 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Model", selection: $state.selectedModel) {
-                        ForEach(GeminiModelOption.allCases) { option in
-                            Text(option.label).tag(option)
+                    Picker("Model", selection: $state.selectedModelID) {
+                        ForEach(appState.availableModelIDs, id: \.self) { modelID in
+                            Text(GeminiModelCatalog.label(for: modelID)).tag(modelID)
                         }
                     }
+
+                    Button {
+                        Task { await appState.refreshGeminiModels() }
+                    } label: {
+                        HStack {
+                            Text(appState.isRefreshingModels ? "Checking available models" : "Refresh model list")
+                            Spacer()
+                            if appState.isRefreshingModels { ProgressView() }
+                        }
+                    }
+                    .disabled(!appState.hasGeminiAPIKey || appState.isRefreshingModels)
 
                     SecureField(
                         appState.hasGeminiAPIKey ? "Saved in Keychain (enter to replace)" : "Gemini API key (AIza...)",
@@ -29,11 +40,10 @@ struct SettingsView: View {
 
                     HStack {
                         Button("Save API key") {
-                            let clean = geminiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard !clean.isEmpty else { return }
-                            _ = KeychainStore.save(clean, forKey: AppState.geminiKeychainAccount)
-                            geminiKeyInput = ""
-                            keyStatusMessage = "Saved in iOS Keychain."
+                            if appState.saveGeminiAPIKey(geminiKeyInput) {
+                                geminiKeyInput = ""
+                                keyStatusMessage = "Saved in iOS Keychain."
+                            }
                         }
                         .disabled(geminiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
@@ -41,7 +51,7 @@ struct SettingsView: View {
 
                         if appState.hasGeminiAPIKey {
                             Button("Remove", role: .destructive) {
-                                KeychainStore.delete(forKey: AppState.geminiKeychainAccount)
+                                appState.removeGeminiAPIKey()
                                 keyStatusMessage = "API key removed."
                             }
                         }
@@ -55,7 +65,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Gemini Agent")
                 } footer: {
-                    Text(appState.selectedModel.summary)
+                    Text(appState.modelListMessage ?? "Models are loaded from your Gemini API key. If a model is retired, the agent switches to an available one automatically.")
                 }
 
                 Section {
@@ -121,7 +131,13 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done") {
+                        if !geminiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            appState.saveGeminiAPIKey(geminiKeyInput)
+                            geminiKeyInput = ""
+                        }
+                        dismiss()
+                    }
                 }
             }
             .sheet(isPresented: $showConnectSheet) {

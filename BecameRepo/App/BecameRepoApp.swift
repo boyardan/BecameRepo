@@ -9,6 +9,9 @@ struct BecameRepoApp: App {
             ContentView()
                 .environment(appState)
                 .task {
+                    if appState.hasGeminiAPIKey {
+                        await appState.refreshGeminiModels()
+                    }
                     if !appState.connections.isEmpty {
                         await appState.refreshRepositories()
                     }

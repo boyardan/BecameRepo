@@ -62,6 +62,10 @@ struct CodeReaderView: View {
                     }
                 }
             }
+            .onChange(of: appState.activeFilePath) { _, _ in
+                anchorLine = nil
+                selectedEndLine = nil
+            }
             .task(id: "\(appState.activeRepo?.id ?? ""):\(appState.activeFilePath ?? "")") {
                 if let path = appState.activeFilePath, case .idle = appState.fileLoadState {
                     await appState.openFile(path: path, jumpToLine: appState.pendingJumpLine)

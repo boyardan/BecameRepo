@@ -1,23 +1,24 @@
 import Foundation
 
-enum GeminiModelOption: String, CaseIterable, Identifiable, Codable {
-    case flash25 = "gemini-2.5-flash"
-    case pro25 = "gemini-2.5-pro"
+enum GeminiModelCatalog {
+    static let defaultModelID = "gemini-3.5-flash-lite"
 
-    var id: String { rawValue }
+    static let fallbackModelIDs = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.5-pro"
+    ]
 
-    var label: String {
-        switch self {
-        case .flash25: return "Gemini 2.5 Flash"
-        case .pro25: return "Gemini 2.5 Pro"
-        }
-    }
-
-    var summary: String {
-        switch self {
-        case .flash25: return "Fast multi-file code reading and tool calls"
-        case .pro25: return "Deeper architectural tracing for complex modules"
-        }
+    static func label(for modelID: String) -> String {
+        modelID
+            .replacingOccurrences(of: "gemini-", with: "Gemini ")
+            .replacingOccurrences(of: "-", with: " ")
+            .split(separator: " ")
+            .map { word in
+                let text = String(word)
+                return text.first?.isNumber == true ? text : text.prefix(1).uppercased() + text.dropFirst()
+            }
+            .joined(separator: " ")
     }
 }
 

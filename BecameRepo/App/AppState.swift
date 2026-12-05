@@ -62,9 +62,14 @@ final class AppState {
     var aiLockedRepoIDs: Set<String> = ["demo:vault-signing-bridge"]
     var bookmarks: [CodeBookmark] = []
 
-    var selectedModel: GeminiModelOption = .flash25 {
-        didSet { UserDefaults.standard.set(selectedModel.rawValue, forKey: Self.modelDefaultsKey) }
+    var selectedModelID: String = GeminiModelCatalog.defaultModelID {
+        didSet { UserDefaults.standard.set(selectedModelID, forKey: Self.modelDefaultsKey) }
     }
+
+    var availableModelIDs: [String] = GeminiModelCatalog.fallbackModelIDs
+    var isRefreshingModels: Bool = false
+    var modelListMessage: String?
+    var hasGeminiAPIKey: Bool = false
 
     var appearance: AppearancePreference = .dark {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceDefaultsKey) }
@@ -85,9 +90,64 @@ final class AppState {
         }
     }
 
-    var hasGeminiAPIKey: Bool {
-        guard let key = KeychainStore.load(forKey: Self.geminiKeychainAccount) else { return false }
-        return !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private var storedGeminiKey: String? {
+        guard let key = KeychainStore.load(forKey: Self.geminiKeychainAccount)?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { return nil }
+        return key
+    }
+
+    @discardableResult
+    func saveGeminiAPIKey(_ rawKey: String) -> Bool {
+        let clean = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return false }
+        let saved = KeychainStore.save(clean, forKey: Self.geminiKeychainAccount)
+        hasGeminiAPIKey = storedGeminiKey != nil
+        if saved {
+            Task { await refreshGeminiModels() }
+        }
+        return saved
+    }
+
+    func removeGeminiAPIKey() {
+        KeychainStore.delete(forKey: Self.geminiKeychainAccount)
+        hasGeminiAPIKey = false
+        availableModelIDs = GeminiModelCatalog.fallbackModelIDs
+        modelListMessage = nil
+    }
+
+    func refreshGeminiModels() async {
+        guard let key = storedGeminiKey else {
+            modelListMessage = "Save a Gemini API key first."
+            return
+        }
+        isRefreshingModels = true
+        defer { isRefreshingModels = false }
+
+        do {
+            let models = try await agentService.listAvailableModels(apiKey: key)
+            guard !models.isEmpty else {
+                modelListMessage = "No text models were returned for this key."
+                return
+            }
+            availableModelIDs = models
+            modelListMessage = "\(models.count) models available for this key."
+            if !models.contains(selectedModelID) {
+                selectedModelID = preferredModel(from: models)
+            }
+        } catch {
+            modelListMessage = error.localizedDescription
+        }
+    }
+
+    private func preferredModel(from models: [String]) -> String {
+        if models.contains(GeminiModelCatalog.defaultModelID) {
+            return GeminiModelCatalog.defaultModelID
+        }
+        let stable = models.filter { !$0.contains("preview") && !$0.contains("exp") }
+        return stable.first(where: { $0.contains("flash") })
+            ?? models.first(where: { $0.contains("flash") })
+            ?? stable.first
+            ?? models[0]
     }
 
     func provider(for repo: Repository) -> BitbucketRepositoryProviding {
@@ -246,22 +306,22 @@ final class AppState {
         isAgentRunning = true
         activeTraces = []
 
+        let history = Array(agentMessages.dropLast())
+
         do {
-            let reply = try await agentService.runTurn(
-                prompt: trimmed,
-                history: agentMessages.dropLast(),
-                repo: repo,
-                branch: repo.activeBranch,
-                openFilePath: activeFilePath,
-                selection: selection,
-                model: selectedModel,
-                apiKey: KeychainStore.load(forKey: Self.geminiKeychainAccount),
-                provider: provider(for: repo),
-                connection: connection(for: repo),
-                onTraceUpdate: { [weak self] steps in
-                    self?.activeTraces = steps
+            let reply: AgentMessage
+            do {
+                reply = try await runAgentTurn(prompt: trimmed, history: history, repo: repo, selection: selection)
+            } catch let GeminiAgentError.modelUnavailable(model, suggested) {
+                await refreshGeminiModels()
+                let candidates = [suggested].compactMap { $0 } + availableModelIDs
+                guard let fallback = candidates.first(where: { $0 != model }) else {
+                    throw GeminiAgentError.modelUnavailable(model: model, suggested: suggested)
                 }
-            )
+                selectedModelID = fallback
+                activeTraces = []
+                reply = try await runAgentTurn(prompt: trimmed, history: history, repo: repo, selection: selection)
+            }
             agentMessages.append(reply)
         } catch {
             agentMessages.append(AgentMessage(
@@ -275,6 +335,29 @@ final class AppState {
 
         activeTraces = []
         isAgentRunning = false
+    }
+
+    private func runAgentTurn(
+        prompt: String,
+        history: [AgentMessage],
+        repo: Repository,
+        selection: CodeSelectionContext?
+    ) async throws -> AgentMessage {
+        try await agentService.runTurn(
+            prompt: prompt,
+            history: history,
+            repo: repo,
+            branch: repo.activeBranch,
+            openFilePath: activeFilePath,
+            selection: selection,
+            model: selectedModelID,
+            apiKey: storedGeminiKey,
+            provider: provider(for: repo),
+            connection: connection(for: repo),
+            onTraceUpdate: { [weak self] steps in
+                self?.activeTraces = steps
+            }
+        )
     }
 
     func toggleBookmark(line: Int) {
@@ -312,9 +395,13 @@ final class AppState {
             bookmarks = decoded
         }
         if let rawModel = UserDefaults.standard.string(forKey: Self.modelDefaultsKey),
-           let model = GeminiModelOption(rawValue: rawModel) {
-            selectedModel = model
+           !rawModel.hasPrefix("gemini-2.5") {
+            selectedModelID = rawModel
         }
+        if !availableModelIDs.contains(selectedModelID) {
+            availableModelIDs.insert(selectedModelID, at: 0)
+        }
+        hasGeminiAPIKey = storedGeminiKey != nil
         if let rawAppearance = UserDefaults.standard.string(forKey: Self.appearanceDefaultsKey),
            let pref = AppearancePreference(rawValue: rawAppearance) {
             appearance = pref

@@ -3,6 +3,7 @@ import Foundation
 enum GeminiAgentError: LocalizedError {
     case invalidEndpoint
     case apiError(Int, String)
+    case modelUnavailable(model: String, suggested: String?)
     case emptyResponse
 
     var errorDescription: String? {
@@ -10,10 +11,25 @@ enum GeminiAgentError: LocalizedError {
         case .invalidEndpoint:
             return "Gemini API endpoint could not be built."
         case let .apiError(code, message):
-            return "Gemini API error (\(code)): \(message)"
+            return "Gemini API error (\(code)): \(Self.readableMessage(from: message))"
+        case let .modelUnavailable(model, suggested):
+            if let suggested {
+                return "Model \(model) is no longer available. Switch to \(suggested) in Settings."
+            }
+            return "Model \(model) is no longer available. Pick another model in Settings."
         case .emptyResponse:
             return "Gemini returned an empty response."
         }
+    }
+
+    static func readableMessage(from raw: String) -> String {
+        guard let data = raw.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = json["error"] as? [String: Any],
+              let message = error["message"] as? String else {
+            return raw
+        }
+        return message
     }
 }
 
@@ -24,6 +40,74 @@ final class GeminiAgentService {
         self.session = session
     }
 
+    func listAvailableModels(apiKey: String) async throws -> [String] {
+        var collected: [String] = []
+        var pageToken: String?
+        var pages = 0
+
+        repeat {
+            var components = URLComponents(string: "https://generativelanguage.googleapis.com/v1beta/models")
+            var query = [
+                URLQueryItem(name: "key", value: apiKey),
+                URLQueryItem(name: "pageSize", value: "200")
+            ]
+            if let pageToken {
+                query.append(URLQueryItem(name: "pageToken", value: pageToken))
+            }
+            components?.queryItems = query
+            guard let url = components?.url else { throw GeminiAgentError.invalidEndpoint }
+
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw GeminiAgentError.emptyResponse }
+            guard (200...299).contains(http.statusCode) else {
+                let message = String(data: data.prefix(600), encoding: .utf8) ?? "Request failed"
+                throw GeminiAgentError.apiError(http.statusCode, message)
+            }
+
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw GeminiAgentError.emptyResponse
+            }
+            let models = json["models"] as? [[String: Any]] ?? []
+            for model in models {
+                guard let name = model["name"] as? String,
+                      let methods = model["supportedGenerationMethods"] as? [String],
+                      methods.contains("generateContent") else { continue }
+                let id = name.replacingOccurrences(of: "models/", with: "")
+                let lower = id.lowercased()
+                let excluded = ["embedding", "tts", "image", "audio", "live", "aqa", "vision", "robotics", "computer-use"]
+                guard lower.hasPrefix("gemini"), !excluded.contains(where: { lower.contains($0) }) else { continue }
+                collected.append(id)
+            }
+            pageToken = json["nextPageToken"] as? String
+            pages += 1
+        } while pageToken != nil && pages < 5
+
+        return Array(Set(collected)).sorted { lhs, rhs in
+            lhs.localizedStandardCompare(rhs) == .orderedDescending
+        }
+    }
+
+    private func detectUnavailableModel(statusCode: Int, body: String, model: String) -> GeminiAgentError? {
+        guard statusCode == 404 || statusCode == 400 else { return nil }
+        let message = GeminiAgentError.readableMessage(from: body)
+        let lower = message.lowercased()
+        let signals = ["no longer available", "is not found", "not supported for generatecontent", "deprecated"]
+        guard signals.contains(where: { lower.contains($0) }) else { return nil }
+
+        var suggested: String?
+        if let regex = try? NSRegularExpression(pattern: #"models/([A-Za-z0-9.\-]+)"#) {
+            let range = NSRange(message.startIndex..., in: message)
+            let ids = regex.matches(in: message, range: range).compactMap { match -> String? in
+                guard let r = Range(match.range(at: 1), in: message) else { return nil }
+                return String(message[r]).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            }
+            suggested = ids.first(where: { $0 != model })
+        }
+        return .modelUnavailable(model: model, suggested: suggested)
+    }
+
     func runTurn(
         prompt: String,
         history: [AgentMessage],
@@ -31,7 +115,7 @@ final class GeminiAgentService {
         branch: String,
         openFilePath: String?,
         selection: CodeSelectionContext?,
-        model: GeminiModelOption,
+        model: String,
         apiKey: String?,
         provider: BitbucketRepositoryProviding,
         connection: BitbucketConnection?,
@@ -73,13 +157,15 @@ final class GeminiAgentService {
         branch: String,
         openFilePath: String?,
         selection: CodeSelectionContext?,
-        model: GeminiModelOption,
+        model: String,
         apiKey: String,
         provider: BitbucketRepositoryProviding,
         connection: BitbucketConnection?,
         onTraceUpdate: @MainActor @escaping ([ToolTraceStep]) -> Void
     ) async throws -> AgentMessage {
-        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model.rawValue):generateContent?key=\(apiKey)") else {
+        let encodedModel = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
+        let encodedKey = apiKey.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? apiKey
+        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(encodedModel):generateContent?key=\(encodedKey)") else {
             throw GeminiAgentError.invalidEndpoint
         }
 
@@ -202,7 +288,10 @@ final class GeminiAgentService {
                 throw GeminiAgentError.emptyResponse
             }
             guard (200...299).contains(http.statusCode) else {
-                let message = String(data: data.prefix(240), encoding: .utf8) ?? "Request failed"
+                let message = String(data: data.prefix(1200), encoding: .utf8) ?? "Request failed"
+                if let unavailable = detectUnavailableModel(statusCode: http.statusCode, body: message, model: model) {
+                    throw unavailable
+                }
                 throw GeminiAgentError.apiError(http.statusCode, message)
             }
 
@@ -401,7 +490,7 @@ final class GeminiAgentService {
             } else if let selection {
                 summaryLines.append("Reviewed selected range \(selection.referenceLabel). Add a Gemini API key in Settings to enable full LLM reasoning over this repository.")
             } else {
-                summaryLines.append("Local tool inspection is active in preview mode. Add a Gemini API key in Settings for live Gemini 2.5 explanations.")
+                summaryLines.append("Local tool inspection is active in preview mode. Add a Gemini API key in Settings for live Gemini explanations.")
             }
         } else {
             summaryLines.append("No readable source files were found on branch \(branch).")
@@ -440,7 +529,8 @@ final class GeminiAgentService {
         let stopWords: Set<String> = [
             "how", "what", "where", "when", "does", "this", "that", "with", "from",
             "about", "explain", "trace", "find", "show", "check", "repo", "repository",
-            "bagaimana", "jelaskan", "cari", "dimana", "alur", "kode", "file"
+            "bagaimana", "jelaskan", "cari", "dimana", "alur", "kode", "file",
+            "tentang", "apakah", "singkat", "untuk", "yang", "dengan", "tolong", "konek", "test"
         ]
         let tokens = prompt
             .components(separatedBy: CharacterSet.alphanumerics.inverted)

@@ -65,7 +65,7 @@ struct AgentView: View {
                 KeycapBadge(text: (path as NSString).lastPathComponent, tone: .accent)
             }
             Spacer()
-            Text(appState.hasGeminiAPIKey ? appState.selectedModel.rawValue : "Preview")
+            Text(appState.hasGeminiAPIKey ? appState.selectedModelID : "Preview")
                 .font(Theme.Fonts.meta)
                 .foregroundStyle(Theme.Colors.textMuted)
                 .lineLimit(1)
