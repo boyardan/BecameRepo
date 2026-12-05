@@ -354,7 +354,11 @@ final class GeminiAgentService {
         traces[0].status = .completed
         await onTraceUpdate(traces)
 
-        let targetPath = selection?.filePath ?? hits.first?.path ?? openFilePath ?? (try? await provider.listAllFilePaths(repo: repo, branch: branch, connection: connection).first)
+        var targetPath = selection?.filePath ?? hits.first?.path ?? openFilePath
+        if targetPath == nil {
+            let paths = try? await provider.listAllFilePaths(repo: repo, branch: branch, connection: connection)
+            targetPath = paths?.first
+        }
 
         var citations: [CodeCitation] = []
         var summaryLines: [String] = []
