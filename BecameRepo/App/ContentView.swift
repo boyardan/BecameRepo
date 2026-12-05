@@ -25,6 +25,12 @@ struct ContentView: View {
                 }
                 .tag(MainTab.code)
 
+            PullRequestsView()
+                .tabItem {
+                    Label("PRs", systemImage: "arrow.triangle.pull")
+                }
+                .tag(MainTab.pullRequests)
+
             AgentView()
                 .tabItem {
                     Label("Agent", systemImage: "bubble.left.and.text.bubble.right")

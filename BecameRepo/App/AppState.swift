@@ -5,6 +5,7 @@ enum MainTab: Hashable {
     case repos
     case files
     case code
+    case pullRequests
     case agent
 }
 
@@ -79,6 +80,10 @@ final class AppState {
     var activeTraces: [ToolTraceStep] = []
     var isAgentRunning: Bool = false
     var pendingSelectionContext: CodeSelectionContext?
+
+    var prRoleFilter: PRRoleFilter = .reviewer
+    var pullRequests: [PullRequestItem] = []
+    var prLoadState: LoadState<[PullRequestItem]> = .idle
 
     init() {
         loadPersistedSettings()
@@ -157,6 +162,85 @@ final class AppState {
     func connection(for repo: Repository) -> BitbucketConnection? {
         guard let id = repo.connectionID else { return nil }
         return connections.first(where: { $0.id == id })
+    }
+
+    func prProvider(for pr: PullRequestItem) -> BitbucketPullRequestProviding {
+        pr.isDemo ? demoService : liveService
+    }
+
+    func connection(for pr: PullRequestItem) -> BitbucketConnection? {
+        guard let id = pr.connectionID else { return nil }
+        return connections.first(where: { $0.id == id })
+    }
+
+    func refreshPullRequests() async {
+        prLoadState = .loading
+
+        if connections.isEmpty {
+            let demo = demoService.demoPullRequests(for: prRoleFilter)
+            pullRequests = demo
+            prLoadState = .loaded(demo)
+            return
+        }
+
+        var combined: [PullRequestItem] = []
+        var firstError: String?
+
+        for conn in connections {
+            do {
+                let items = try await liveService.listDashboardPullRequests(role: prRoleFilter, connection: conn)
+                combined.append(contentsOf: items)
+            } catch {
+                if firstError == nil {
+                    firstError = error.localizedDescription
+                }
+            }
+        }
+
+        if combined.isEmpty, let firstError {
+            pullRequests = []
+            prLoadState = .failed(firstError)
+            return
+        }
+
+        pullRequests = combined
+        prLoadState = .loaded(combined)
+    }
+
+    func reviewPullRequestWithGemini(pr: PullRequestItem, diffSummary: String) {
+        if let matched = repositories.first(where: { $0.projectKey == pr.projectKey && $0.slug == pr.repoSlug && $0.connectionID == pr.connectionID }) {
+            var repo = matched
+            repo.activeBranch = pr.sourceBranch
+            activeRepo = repo
+        } else {
+            activeRepo = Repository(
+                id: "\(pr.connectionID?.uuidString ?? "demo"):\(pr.projectKey)/\(pr.repoSlug)",
+                slug: pr.repoSlug,
+                name: pr.repoName,
+                projectKey: pr.projectKey,
+                description: pr.title,
+                defaultBranch: pr.targetBranch,
+                activeBranch: pr.sourceBranch,
+                language: "Code",
+                updatedLabel: pr.updatedLabel,
+                commitCount: 0,
+                connectionID: pr.connectionID,
+                sourceLabel: pr.sourceLabel,
+                isDemo: pr.isDemo
+            )
+        }
+
+        selectedTab = .agent
+        let prompt = """
+        Review Pull Request #\(pr.prNumber): \(pr.title)
+        Repo: \(pr.projectKey)/\(pr.repoSlug) (\(pr.sourceBranch) -> \(pr.targetBranch))
+        Author: \(pr.authorName)
+
+        Summarize the changes, flag any bugs, security risks, or edge cases, and suggest concrete review comments.
+
+        \(diffSummary)
+        """
+        Task { await sendAgentPrompt(prompt) }
     }
 
     func isAIAllowed(for repo: Repository) -> Bool {

@@ -27,6 +27,10 @@
 		B00000180000000000000018 /* AgentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000180000000000000018 /* AgentView.swift */; };
 		B00000190000000000000019 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000190000000000000019 /* SettingsView.swift */; };
 		B00000200000000000000020 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00000200000000000000020 /* Assets.xcassets */; };
+		B00000220000000000000022 /* PullRequestModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000220000000000000022 /* PullRequestModels.swift */; };
+		B00000230000000000000023 /* BitbucketPRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000230000000000000023 /* BitbucketPRService.swift */; };
+		B00000240000000000000024 /* PullRequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000240000000000000024 /* PullRequestsView.swift */; };
+		B00000250000000000000025 /* PullRequestDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000250000000000000025 /* PullRequestDetailView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,6 +56,10 @@
 		F00000190000000000000019 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		F00000200000000000000020 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F00000210000000000000021 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F00000220000000000000022 /* PullRequestModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullRequestModels.swift; sourceTree = "<group>"; };
+		F00000230000000000000023 /* BitbucketPRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitbucketPRService.swift; sourceTree = "<group>"; };
+		F00000240000000000000024 /* PullRequestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullRequestsView.swift; sourceTree = "<group>"; };
+		F00000250000000000000025 /* PullRequestDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullRequestDetailView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +119,7 @@
 			children = (
 				F00000070000000000000007 /* RepositoryModels.swift */,
 				F00000080000000000000008 /* AgentModels.swift */,
+				F00000220000000000000022 /* PullRequestModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -122,6 +131,7 @@
 				F00000100000000000000010 /* BitbucketService.swift */,
 				F00000110000000000000011 /* DemoBitbucketService.swift */,
 				F00000120000000000000012 /* GeminiAgentService.swift */,
+				F00000230000000000000023 /* BitbucketPRService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -132,6 +142,7 @@
 				G00000070000000000000007 /* Repositories */,
 				G00000080000000000000008 /* Explorer */,
 				G00000090000000000000009 /* Reader */,
+				G00000130000000000000013 /* PullRequests */,
 				G00000100000000000000010 /* Agent */,
 				G00000110000000000000011 /* Settings */,
 			);
@@ -178,6 +189,15 @@
 				F00000190000000000000019 /* SettingsView.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		G00000130000000000000013 /* PullRequests */ = {
+			isa = PBXGroup;
+			children = (
+				F00000240000000000000024 /* PullRequestsView.swift */,
+				F00000250000000000000025 /* PullRequestDetailView.swift */,
+			);
+			path = PullRequests;
 			sourceTree = "<group>";
 		};
 		G00000120000000000000012 /* Resources */ = {
@@ -280,6 +300,10 @@
 				B00000170000000000000017 /* CodeReaderView.swift in Sources */,
 				B00000180000000000000018 /* AgentView.swift in Sources */,
 				B00000190000000000000019 /* SettingsView.swift in Sources */,
+				B00000220000000000000022 /* PullRequestModels.swift in Sources */,
+				B00000230000000000000023 /* BitbucketPRService.swift in Sources */,
+				B00000240000000000000024 /* PullRequestsView.swift in Sources */,
+				B00000250000000000000025 /* PullRequestDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

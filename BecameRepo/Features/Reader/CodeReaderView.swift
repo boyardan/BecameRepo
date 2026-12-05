@@ -100,7 +100,10 @@ struct CodeReaderView: View {
     }
 
     private func codeCanvas(repo: Repository, filePath: String, content: String) -> some View {
-        let lines = content.components(separatedBy: .newlines)
+        let rawLines = content.components(separatedBy: .newlines)
+        let lines = rawLines.map { $0.replacingOccurrences(of: "\t", with: "    ") }
+        let maxChars = lines.reduce(0) { max($0, $1.count) }
+        let horizontalWidth = max(360, CGFloat(maxChars) * 8.4 + 84)
 
         return VStack(spacing: 0) {
             HStack(spacing: Theme.Space.sm) {
@@ -120,14 +123,13 @@ struct CodeReaderView: View {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
                     if wrapLines {
-                        codeLinesStack(lines: lines)
+                        codeLinesStack(lines: lines, fixedWidth: nil)
                             .frame(maxWidth: .infinity, alignment: .topLeading)
                     } else {
                         ScrollView(.horizontal, showsIndicators: true) {
-                            codeLinesStack(lines: lines)
-                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+                            codeLinesStack(lines: lines, fixedWidth: horizontalWidth)
+                                .frame(width: horizontalWidth, alignment: .topLeading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -157,13 +159,13 @@ struct CodeReaderView: View {
         }
     }
 
-    private func codeLinesStack(lines: [String]) -> some View {
+    private func codeLinesStack(lines: [String], fixedWidth: CGFloat?) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(lines.enumerated()), id: \.offset) { idx, lineText in
                 let lineNumber = idx + 1
                 let isSelected = activeRange?.contains(lineNumber) ?? false
 
-                codeLineRow(lineNumber: lineNumber, text: lineText, isSelected: isSelected)
+                codeLineRow(lineNumber: lineNumber, text: lineText, isSelected: isSelected, fixedWidth: fixedWidth)
                     .id(lineNumber)
                     .onTapGesture {
                         handleLineTap(lineNumber)
@@ -174,32 +176,41 @@ struct CodeReaderView: View {
         .padding(.bottom, Theme.Space.xxl)
     }
 
-    private func codeLineRow(lineNumber: Int, text: String, isSelected: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
-            Rectangle()
-                .fill(isSelected ? Theme.Colors.accent : Color.clear)
-                .frame(width: 2)
-
+    private func codeLineRow(lineNumber: Int, text: String, isSelected: Bool, fixedWidth: CGFloat?) -> some View {
+        HStack(alignment: .top, spacing: Theme.Space.md) {
             Text("\(lineNumber)")
                 .font(Theme.Fonts.lineNumber)
                 .foregroundStyle(isSelected ? Theme.Colors.accentInk : Theme.Colors.textMuted)
-                .frame(minWidth: 34, alignment: .trailing)
+                .frame(width: 38, alignment: .trailing)
+                .padding(.top, 2)
 
             if wrapLines {
                 Text(SyntaxHighlighter.highlightLine(text.isEmpty ? " " : text, fileExtension: activeExtension))
                     .font(Theme.Fonts.code)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text(SyntaxHighlighter.highlightLine(text.isEmpty ? " " : text, fileExtension: activeExtension))
                     .font(Theme.Fonts.code)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .padding(.leading, Theme.Space.sm)
         .padding(.trailing, Theme.Space.lg)
-        .padding(.vertical, 2)
-        .frame(maxWidth: wrapLines ? .infinity : nil, alignment: .leading)
+        .padding(.vertical, 3)
+        .frame(width: fixedWidth, alignment: .leading)
+        .frame(maxWidth: fixedWidth == nil ? .infinity : nil, alignment: .leading)
         .background(isSelected ? Theme.Colors.accentSoft : Color.clear)
+        .overlay(alignment: .leading) {
+            if isSelected {
+                Rectangle()
+                    .fill(Theme.Colors.accent)
+                    .frame(width: 2)
+            }
+        }
         .contentShape(Rectangle())
     }
 

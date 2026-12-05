@@ -415,19 +415,19 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
         return matches
     }
 
-    private func requireToken(for connection: BitbucketConnection) throws -> String {
+    func requireToken(for connection: BitbucketConnection) throws -> String {
         guard let token = KeychainStore.load(forKey: connection.keychainKey), !token.isEmpty else {
             throw BitbucketError.missingCredentials
         }
         return token
     }
 
-    private func buildRequest(connection: BitbucketConnection, token: String, pathAndQuery: String) throws -> URLRequest {
+    func buildRequest(connection: BitbucketConnection, token: String, pathAndQuery: String) throws -> URLRequest {
         let hostBase = connection.hostType == .cloud ? "https://api.bitbucket.org" : connection.normalizedBaseURL
         return try buildAbsoluteRequest(connection: connection, token: token, fullURLString: hostBase + pathAndQuery)
     }
 
-    private func buildAbsoluteRequest(connection: BitbucketConnection, token: String, fullURLString: String) throws -> URLRequest {
+    func buildAbsoluteRequest(connection: BitbucketConnection, token: String, fullURLString: String) throws -> URLRequest {
         guard let url = URL(string: fullURLString) else {
             throw BitbucketError.invalidURL
         }
@@ -446,7 +446,7 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
         return request
     }
 
-    private func execute(_ request: URLRequest) async throws -> Data {
+    func execute(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw BitbucketError.decodingFailed
@@ -461,15 +461,15 @@ actor LiveBitbucketService: BitbucketRepositoryProviding {
         return data
     }
 
-    private func encodePath(_ value: String) -> String {
+    func encodePath(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? value
     }
 
-    private func encodeQuery(_ value: String) -> String {
+    func encodeQuery(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
     }
 
-    private func formatISODate(_ raw: String) -> String {
+    func formatISODate(_ raw: String) -> String {
         let parser = ISO8601DateFormatter()
         parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let date = parser.date(from: raw) {
