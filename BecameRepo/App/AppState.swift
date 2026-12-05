@@ -184,12 +184,25 @@ final class AppState {
         }
 
         var combined: [PullRequestItem] = []
+        var seenServerHosts = Set<String>()
+        var seenPRKeys = Set<String>()
         var firstError: String?
 
         for conn in connections {
+            if conn.hostType == .server {
+                let hostKey = conn.normalizedBaseURL.lowercased()
+                if !seenServerHosts.insert(hostKey).inserted {
+                    continue
+                }
+            }
             do {
                 let items = try await liveService.listDashboardPullRequests(role: prRoleFilter, connection: conn)
-                combined.append(contentsOf: items)
+                for item in items {
+                    let dedupeKey = "\(conn.normalizedBaseURL.lowercased()):\(item.projectKey)/\(item.repoSlug)#\(item.prNumber)"
+                    if seenPRKeys.insert(dedupeKey).inserted {
+                        combined.append(item)
+                    }
+                }
             } catch {
                 if firstError == nil {
                     firstError = error.localizedDescription
