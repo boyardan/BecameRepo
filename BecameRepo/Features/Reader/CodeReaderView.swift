@@ -118,22 +118,19 @@ struct CodeReaderView: View {
             }
 
             ScrollViewReader { proxy in
-                ScrollView(wrapLines ? .vertical : [.vertical, .horizontal]) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(lines.enumerated()), id: \.offset) { idx, lineText in
-                            let lineNumber = idx + 1
-                            let isSelected = activeRange?.contains(lineNumber) ?? false
-
-                            codeLineRow(lineNumber: lineNumber, text: lineText, isSelected: isSelected)
-                                .id(lineNumber)
-                                .onTapGesture {
-                                    handleLineTap(lineNumber)
-                                }
+                ScrollView(.vertical) {
+                    if wrapLines {
+                        codeLinesStack(lines: lines)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: true) {
+                            codeLinesStack(lines: lines)
+                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
                         }
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
                     }
-                    .padding(.vertical, Theme.Space.sm)
-                    .padding(.bottom, Theme.Space.xxl)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .onChange(of: appState.pendingJumpLine) { _, targetLine in
                     guard let targetLine else { return }
                     withAnimation(Theme.Motion.panel) {
@@ -160,6 +157,23 @@ struct CodeReaderView: View {
         }
     }
 
+    private func codeLinesStack(lines: [String]) -> some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { idx, lineText in
+                let lineNumber = idx + 1
+                let isSelected = activeRange?.contains(lineNumber) ?? false
+
+                codeLineRow(lineNumber: lineNumber, text: lineText, isSelected: isSelected)
+                    .id(lineNumber)
+                    .onTapGesture {
+                        handleLineTap(lineNumber)
+                    }
+            }
+        }
+        .padding(.vertical, Theme.Space.sm)
+        .padding(.bottom, Theme.Space.xxl)
+    }
+
     private func codeLineRow(lineNumber: Int, text: String, isSelected: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
             Rectangle()
@@ -171,14 +185,20 @@ struct CodeReaderView: View {
                 .foregroundStyle(isSelected ? Theme.Colors.accentInk : Theme.Colors.textMuted)
                 .frame(minWidth: 34, alignment: .trailing)
 
-            Text(SyntaxHighlighter.highlightLine(text.isEmpty ? " " : text, fileExtension: activeExtension))
-                .font(Theme.Fonts.code)
-                .lineLimit(wrapLines ? nil : 1)
-                .fixedSize(horizontal: !wrapLines, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if wrapLines {
+                Text(SyntaxHighlighter.highlightLine(text.isEmpty ? " " : text, fileExtension: activeExtension))
+                    .font(Theme.Fonts.code)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(SyntaxHighlighter.highlightLine(text.isEmpty ? " " : text, fileExtension: activeExtension))
+                    .font(Theme.Fonts.code)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
         }
         .padding(.trailing, Theme.Space.lg)
         .padding(.vertical, 2)
+        .frame(maxWidth: wrapLines ? .infinity : nil, alignment: .leading)
         .background(isSelected ? Theme.Colors.accentSoft : Color.clear)
         .contentShape(Rectangle())
     }

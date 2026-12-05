@@ -4,6 +4,7 @@ struct AgentView: View {
     @Environment(AppState.self) private var appState
     @State private var promptInput = ""
     @State private var showSettingsSheet = false
+    @FocusState private var isComposerFocused: Bool
 
     private let starterPrompts = [
         "Trace how auth tokens are validated",
@@ -47,6 +48,13 @@ struct AgentView: View {
                         Image(systemName: "slider.horizontal.3")
                     }
                     .accessibilityLabel("Agent settings")
+                }
+
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isComposerFocused = false
+                    }
                 }
             }
             .sheet(isPresented: $showSettingsSheet) {
@@ -123,6 +131,10 @@ struct AgentView: View {
                     }
                 }
                 .padding(Theme.Space.lg)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onTapGesture {
+                isComposerFocused = false
             }
             .onChange(of: appState.agentMessages.count) { _, _ in
                 if let last = appState.agentMessages.last {
@@ -321,6 +333,7 @@ struct AgentView: View {
             TextField("Ask Gemini about this repository", text: $promptInput, axis: .vertical)
                 .font(Theme.Fonts.body)
                 .lineLimit(1...4)
+                .focused($isComposerFocused)
                 .padding(.horizontal, Theme.Space.md)
                 .padding(.vertical, Theme.Space.sm)
                 .background(Theme.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
@@ -333,6 +346,7 @@ struct AgentView: View {
             Button {
                 let text = promptInput
                 promptInput = ""
+                isComposerFocused = false
                 Task { await appState.sendAgentPrompt(text) }
             } label: {
                 Image(systemName: "arrow.up")

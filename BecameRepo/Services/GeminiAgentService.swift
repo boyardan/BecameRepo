@@ -265,7 +265,7 @@ final class GeminiAgentService {
         ]]
 
         var traces: [ToolTraceStep] = []
-        let maxRounds = 6
+        let maxRounds = 8
 
         for _ in 0..<maxRounds {
             let payload: [String: Any] = [
@@ -350,6 +350,40 @@ final class GeminiAgentService {
                 "role": "user",
                 "parts": responseParts
             ])
+        }
+
+        contents.append([
+            "role": "user",
+            "parts": [["text": "You have gathered enough context. Provide your concise final answer now based on the tool results above, citing exact file paths with line numbers where available."]]
+        ])
+
+        let finalPayload: [String: Any] = [
+            "systemInstruction": ["parts": [["text": systemText]]],
+            "contents": contents,
+            "generationConfig": [
+                "temperature": 0.2
+            ]
+        ]
+
+        var finalRequest = URLRequest(url: url)
+        finalRequest.httpMethod = "POST"
+        finalRequest.timeoutInterval = 45
+        finalRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        finalRequest.httpBody = try JSONSerialization.data(withJSONObject: finalPayload)
+
+        if let (data, response) = try? await session.data(for: finalRequest),
+           let http = response as? HTTPURLResponse,
+           (200...299).contains(http.statusCode),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let candidates = json["candidates"] as? [[String: Any]],
+           let content = candidates.first?["content"] as? [String: Any],
+           let parts = content["parts"] as? [[String: Any]] {
+            let answer = parts.compactMap { $0["text"] as? String }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !answer.isEmpty {
+                let knownPaths = (try? await provider.listAllFilePaths(repo: repo, branch: branch, connection: connection)) ?? []
+                let citations = extractCitations(from: answer, knownPaths: knownPaths)
+                return AgentMessage(role: .assistant, text: answer, traces: traces, citations: citations)
+            }
         }
 
         return AgentMessage(
